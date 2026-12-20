@@ -12,6 +12,9 @@ export function chainRole(index: number, count: number, selfIssued: boolean): Ch
     return index === count - 1 && selfIssued ? 'Root' : 'Intermediate';
 }
 
+/** The bytes of one base64 DER certificate as Chrome reports it. Throws for text that is not base64. */
+export const derOf = (base64: string): Uint8Array => Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+
 const PEM_LINE_LENGTH = 64;
 
 /** One base64 DER certificate as a PEM block (RFC 7468), ending with a newline. */

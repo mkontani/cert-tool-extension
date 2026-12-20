@@ -4,6 +4,12 @@ All notable changes to Cert Tool are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+- Inspector: the summary of the current site's certificate shows its validation level as a badge next to the host: DV, OV, IV or EV. A sentence under it says what the CA checked. A DV certificate vouches only that the requester controls the domain. OV and EV also vouch for the organization behind it, and IV for the person, and the sentence names them as the certificate does, such as "Microsoft Corporation (US)".
+  - The level comes from the CA/Browser Forum policy identifier in the certificate's Certificate Policies. A certificate that states none, as certificates from private CAs often do not, or more than one, gets no badge, and the sentence says so.
+  - No level is shown for a certificate Chrome did not accept, since anyone can write one into a certificate of their own.
+  - The level says how much the CA checked about who holds the certificate, not whether the site is safe: the connection is encrypted the same way at every level, and most large sites, such as google.com and github.com, use DV.
+
 ## [1.5.0] - 2026-11-16
 
 ### Added
