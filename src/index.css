@@ -394,6 +394,30 @@ h1, h2, h3 {
   font-size: 0.72rem;
 }
 
+/* The validation level of the site's certificate, next to its host: DV gray, OV and IV blue, EV violet. None of them means danger. */
+.validation-badge {
+  --tone: #94a3b8;
+  flex: none;
+  margin-left: auto;
+  padding: 0 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.validation-badge[data-level="OV"],
+.validation-badge[data-level="IV"] {
+  --tone: #60a5fa;
+}
+
+.validation-badge[data-level="EV"] {
+  --tone: #a78bfa;
+}
+
 /* The busy icon on a tool's main button while it works. */
 @keyframes spin {
   100% { transform: rotate(360deg); }

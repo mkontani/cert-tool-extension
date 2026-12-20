@@ -6,6 +6,7 @@ import type { SiteCertApi } from '../components/SiteCertButton';
 import { chainToPem } from '../site/display';
 import { INTERMEDIATE_B64, LEAF_B64, SITE_CHAIN, SITE_ORIGIN } from './siteFixtures';
 import { CA_CERT } from './lint/fixtures';
+import { DV_LEAF_B64, EV_LEAF_B64, IV_LEAF_B64, OV_LEAF_B64, OV_NO_ORGANIZATION_LEAF_B64, TWO_LEVELS_LEAF_B64 } from './validationFixtures';
 
 const connection = { protocol: 'TLS 1.3', keyExchange: '', keyExchangeGroup: 'X25519MLKEM768', cipher: 'AES_128_GCM' };
 
@@ -113,5 +114,71 @@ describe("CertInspector with the current site's certificate", () => {
         fireEvent.click(screen.getByRole('button', { name: '2: Example Issuing CA (intermediate)' }));
         fireEvent.click(screen.getByRole('button', { name: "Show this site's certificate" }));
         await waitFor(() => expect(chainButtons()[0]).toHaveAttribute('aria-pressed', 'true'));
+    });
+});
+
+describe("CertInspector with the validation level of the site's certificate", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    /** The level badge next to the host, which only sighted users need: the sentence below it says the same. */
+    const badge = (summary: HTMLElement) => summary.querySelector('.validation-badge');
+
+    it('says a DV certificate vouches only for the domain', async () => {
+        const summary = await showSite({ chain: [DV_LEAF_B64] });
+        expect(badge(summary)).toHaveTextContent('DV');
+        expect(summary).toHaveTextContent('Domain Validated: the CA checked only that the requester controls this domain, not who runs the site.');
+    });
+
+    it('names the organization an OV certificate was issued to', async () => {
+        const summary = await showSite({ chain: [OV_LEAF_B64] });
+        expect(badge(summary)).toHaveAttribute('data-level', 'OV');
+        expect(summary).toHaveTextContent('Organization Validated: the CA also verified the organization behind this domain, Example Inc. (US).');
+    });
+
+    it('names the organization an EV certificate was issued to', async () => {
+        const summary = await showSite({ chain: [EV_LEAF_B64] });
+        expect(badge(summary)).toHaveAttribute('data-level', 'EV');
+        expect(summary).toHaveTextContent('Extended Validation: the CA verified the organization behind this domain, Example Inc. (US), under the stricter EV Guidelines.');
+    });
+
+    it('names the person an IV certificate was issued to', async () => {
+        const summary = await showSite({ chain: [IV_LEAF_B64] });
+        expect(badge(summary)).toHaveAttribute('data-level', 'IV');
+        expect(summary).toHaveTextContent('Individual Validated: the CA also verified the person behind this domain, Taro Yamada (JP).');
+    });
+
+    it('still gives the level when the certificate names no organization', async () => {
+        const summary = await showSite({ chain: [OV_NO_ORGANIZATION_LEAF_B64] });
+        expect(summary).toHaveTextContent('Organization Validated: the CA also verified the organization behind this domain.');
+    });
+
+    it('says so when the certificate states no level', async () => {
+        const summary = await showSite();
+        expect(badge(summary)).toBeNull();
+        expect(summary).toHaveTextContent('The certificate states no single CA/Browser Forum validation level (DV, OV, IV or EV)');
+    });
+
+    it('gives no level when the certificate states two at once', async () => {
+        const summary = await showSite({ chain: [TWO_LEVELS_LEAF_B64] });
+        expect(badge(summary)).toBeNull();
+        expect(summary).toHaveTextContent('The certificate states no single CA/Browser Forum validation level');
+    });
+
+    it('gives no level for a certificate Chrome did not accept, since anyone can write one in', async () => {
+        const summary = await showSite({ chain: [OV_LEAF_B64], trusted: false });
+        expect(badge(summary)).toBeNull();
+        expect(summary).not.toHaveTextContent('Validated');
+    });
+
+    it('gives no level when the leaf cannot be read, and leaves the error to the Inspector', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const summary = await showSite({ chain: ['MAMCAQA='] });
+        expect(badge(summary)).toBeNull();
+        expect(summary).not.toHaveTextContent('validation level');
+        expect(warn).toHaveBeenCalled();
+        expect(screen.getByText(/^Failed to parse/)).toBeInTheDocument();
     });
 });
